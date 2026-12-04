@@ -1,7 +1,35 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GroundSurf GPR</title>
 <style>
-:root{color-scheme:dark;--bg:#212121;--panel:#292b2a;--ink:#eeefed;--line:#575c58;--accent:#a2c6bd}body.light{color-scheme:light;--bg:#f4f4ef;--panel:#fff;--ink:#242927;--line:#afb8b2;--accent:#316b60}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui}header,main{max-width:1300px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}h1{font-size:23px;margin:0}h2{font-size:18px}main{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:24px}details,article{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px}summary{cursor:pointer;font-weight:650}label{display:block;margin:10px 0}input,button,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;max-width:100%}input[type=number],textarea{width:100%}button{cursor:pointer;margin:4px 2px}button:hover{border-color:var(--accent)}canvas{width:100%;height:auto;image-rendering:pixelated;background:#888}small{display:block}#msg{color:var(--accent)}@media(max-width:720px){main{grid-template-columns:1fr}}
-</style><header><h1>GroundSurf <span style="font-weight:350">/ GPR</span></h1><button id="theme">Switch theme</button></header><main><aside>
+:root{color-scheme:dark;--bg:#212121;--panel:#292b2a;--ink:#eeefed;--line:#575c58;--accent:#a2c6bd}:root[data-appearance=light]{color-scheme:light;--bg:#f4f4ef;--panel:#fff;--ink:#242927;--line:#afb8b2;--accent:#316b60}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui}header,main{max-width:1300px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}h1{font-size:23px;margin:0}h2{font-size:18px}main{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:24px}details,article{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px}summary{cursor:pointer;font-weight:650}label{display:block;margin:10px 0}input,button,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;max-width:100%}input[type=number],textarea{width:100%}button{cursor:pointer;margin:4px 2px}button:hover{border-color:var(--accent)}canvas{width:100%;height:auto;image-rendering:pixelated;background:#888}small{display:block}#msg{color:var(--accent)}@media(max-width:720px){main{grid-template-columns:1fr}}
+.gs-site-tools{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.gs-theme-button{font:inherit;font-size:.95rem;background:transparent;color:inherit;border:1px solid currentColor;border-radius:.35rem;padding:.3rem .65rem;cursor:pointer}.gs-theme-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}</style><script>(() => {
+  const root = document.documentElement;
+  const key = root.dataset.themeKey || 'groundsurf_theme';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  let choice;
+  function read() {
+    try { choice = localStorage.getItem(key); } catch {}
+  }
+  function apply() {
+    const dark = choice === 'dark' || (choice !== 'light' && system.matches);
+    root.dataset.appearance = dark ? 'dark' : 'light';
+    root.style.colorScheme = root.dataset.appearance;
+    for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+      button.textContent = dark ? 'Light mode' : 'Dark mode';
+      button.setAttribute('aria-label', 'Switch to ' + button.textContent.toLowerCase());
+    }
+  }
+  read(); apply();
+  document.addEventListener('DOMContentLoaded', apply);
+  system.addEventListener('change', apply);
+  window.addEventListener('pageshow', () => { read(); apply(); });
+  window.addEventListener('storage', e => { if (!e.key || e.key === key) { read(); apply(); } });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-theme-toggle]')) return;
+    choice = root.dataset.appearance === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(key, choice); } catch {}
+    apply();
+  });
+})();</script><header><h1>GroundSurf <span style="font-weight:350">/ GPR</span></h1><div class="gs-site-tools"><a href="https://groundsurf.net/start/">GroundSurf apps</a><button type="button" class="gs-theme-button" data-theme-toggle>Switch theme</button></div></header><main><aside>
 <details open><summary>Survey line</summary><label>Open a file or matching vendor pair<input type=file id="files" multiple accept=".rad,.rd3,.dt1,.hd,.sgy,.segy"></label><small>Classic MALÅ RD3 + RAD, pulseEKKO DT1 + HD, or fixed-length IEEE SEG-Y.</small><label>Sample interval (ms)<input id="dt" type=number step=any></label><label>Trace spacing (m)<input id="dx" type=number step=any></label></details>
 <details open><summary>Process line</summary><label>First retained sample (zero-based)<input id="zero" type=number value=0 min=0></label><label>Dewow window (samples, 0 off)<input id="wow" type=number value=0 min=0></label><label>Bandpass low / high (MHz, both 0 off)<input id="lo" type=number value=0><input id="hi" type=number value=0></label><label>Time gain exponent<input id="gain" type=number value=0 step=".1"></label><button id="apply">Preview processing</button><button id="raw">View input</button></details>
 <details><summary>CMP velocity test</summary><p>Pick one reflection across a common-midpoint gather. Enter full antenna separation (m) and corrected two-way time (ms), one pair per row.</p><textarea id="picks" rows=5 placeholder="0, 0.000040"></textarea><button id="fit">Fit moveout</button><output id="result"></output></details>
@@ -49,5 +77,5 @@ function studioCSV(){
  return rows.join('\n')
 }
 bind('studio',()=>{let url=URL.createObjectURL(new Blob([studioCSV()],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='GroundSurf-profile.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
-bind('theme',()=>document.body.classList.toggle('light'));bind('files',openFiles,'change');bind('demo',synthetic);bind('apply',processLine);bind('raw',()=>{current=geometry();line=source;recipe='Input amplitudes';draw()});bind('fit',()=>{const r=velocity(el('picks').value.trim().split(/\n/).map(l=>l.trim().split(/[ ,\t]+/).map(Number)));el('result').textContent='Apparent RMS velocity '+r[0].toPrecision(4)+' m/ns · intercept '+(r[1]/1e6).toPrecision(4)+' ms · time RMS residual '+(r[2]/1e6).toExponential(2)+' ms'});bind('save',()=>download([snapshot()],'GroundSurf-line'));bind('add',()=>{let a=snapshot();check(!survey.some(l=>l.y===a.y),'A line already occupies this Y');survey.push(a);el('list').textContent=survey.map(l=>l.title+' @ '+l.y+' m').join(' · ')});bind('clear',()=>{survey=[];el('list').textContent=''});bind('cube',()=>download([...survey].sort((a,b)=>a.y-b.y),'GroundSurf-survey'));el('cv').onpointermove=e=>{let b=e.target.getBoundingClientRect(),i=Math.min(line.length-1,Math.floor((e.clientX-b.left)/b.width*line.length)),j=Math.min(line[0].length-1,Math.floor((e.clientY-b.top)/b.height*line[0].length));el('cursor').textContent='Trace '+(i+1)+' · '+(i*current.s).toFixed(3)+' m · '+(j*current.d).toPrecision(5)+' ms'};synthetic();
+bind('files',openFiles,'change');bind('demo',synthetic);bind('apply',processLine);bind('raw',()=>{current=geometry();line=source;recipe='Input amplitudes';draw()});bind('fit',()=>{const r=velocity(el('picks').value.trim().split(/\n/).map(l=>l.trim().split(/[ ,\t]+/).map(Number)));el('result').textContent='Apparent RMS velocity '+r[0].toPrecision(4)+' m/ns · intercept '+(r[1]/1e6).toPrecision(4)+' ms · time RMS residual '+(r[2]/1e6).toExponential(2)+' ms'});bind('save',()=>download([snapshot()],'GroundSurf-line'));bind('add',()=>{let a=snapshot();check(!survey.some(l=>l.y===a.y),'A line already occupies this Y');survey.push(a);el('list').textContent=survey.map(l=>l.title+' @ '+l.y+' m').join(' · ')});bind('clear',()=>{survey=[];el('list').textContent=''});bind('cube',()=>download([...survey].sort((a,b)=>a.y-b.y),'GroundSurf-survey'));el('cv').onpointermove=e=>{let b=e.target.getBoundingClientRect(),i=Math.min(line.length-1,Math.floor((e.clientX-b.left)/b.width*line.length)),j=Math.min(line[0].length-1,Math.floor((e.clientY-b.top)/b.height*line[0].length));el('cursor').textContent='Trace '+(i+1)+' · '+(i*current.s).toFixed(3)+' m · '+(j*current.d).toPrecision(5)+' ms'};synthetic();
 </script></html>
