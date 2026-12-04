@@ -82,7 +82,7 @@ function studioCSV(){
  for(let i=0;i<n;i++)for(let j=0;j<m;j++)rows.push([(i+.5)*Math.abs(current.s),(j+.5)*current.d,line[i][j]].join(','));
  return rows.join('\n')
 }
-bind('files',openFiles,'change');
+bind('files',async()=>{try{await openFiles()}finally{el('files').value=''}},'change');
 bind('apply',()=>{processLine();previewDirty=false;resetFit();draw()});
 bind('raw',()=>{current=geometry();line=source;recipe='Input amplitudes';previewDirty=false;resetFit();draw()});
 bind('save',()=>{check(!previewDirty,'Preview changed settings before saving');download([snapshot()],'GroundSurf-line')});
