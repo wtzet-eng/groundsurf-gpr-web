@@ -32,5 +32,11 @@ function hyperbola(p,h){
  requireOK(v>.01501&&v<C-.00001,'Velocity at search boundary: fit not accepted.');
  return {x0,depth,v,t0:travel(x0,x0,depth,v,h),rms:Math.sqrt(loss)};
 }
-const api={cmp,hyperbola,travel};if(typeof module!=='undefined')module.exports=api;else root.GprVelocity=api;
+function fromApex(x0,t0,v,h){
+ requireOK([x0,t0,v,h].every(Number.isFinite)&&t0>0&&v>0&&v<=C&&h>=0,'Enter a positive time, physical velocity and antenna separation.');
+ const r=t0*v/2,half=h/2;
+ requireOK(r>half,'Trial velocity too low for this apex time and antenna separation.');
+ return {x0,t0,v,depth:Math.sqrt((r-half)*(r+half)),offset:h};
+}
+const api={cmp,hyperbola,travel,fromApex};if(typeof module!=='undefined')module.exports=api;else root.GprVelocity=api;
 })(globalThis);

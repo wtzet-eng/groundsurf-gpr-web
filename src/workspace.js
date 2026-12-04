@@ -1,10 +1,12 @@
 // GroundSurf GPR preview UI. All survey data stay in this browser.
 let picks=[],fitResult=null,sourceMeta={},displayRange=0,displayScale=1,selectedSurvey=null,latestTransfer=null,velocitySelection=null,previewDirty=false;
+let trialApex=null,trialCurve=null,placingTrial=false;
 let savedRecipe=null,activeRecipeName=null,appliedProcessing=null,appliedRecipeName=null;
 const dl=(content,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 const safeName=s=>s.replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,100);
 const fmt=x=>Number(x.toPrecision(10));
-function resetFit(){picks=[];fitResult=null;el('hyperpicks').value='';el('hyperresult').textContent='';el('pickmode').checked=false;el('depthReview').checked=false;el('reviewed').checked=false;latestTransfer=null;el('transferinfo').textContent='';}
+function clearTrial(){trialApex=null;trialCurve=null;placingTrial=false;el('placeTrial').setAttribute('aria-pressed','false');el('trialInfo').textContent='Trial curve is exploratory only.';}
+function resetFit(){clearTrial();picks=[];fitResult=null;el('hyperpicks').value='';el('hyperresult').textContent='';el('pickmode').checked=false;el('depthReview').checked=false;el('reviewed').checked=false;latestTransfer=null;el('transferinfo').textContent='';}
 function refreshSuggestions(fill=false){const r=GprSuggestions.suggestions(source,num("dt"),sourceMeta);el("suggestStatus").textContent="Basis: "+r.basis+(r.peak?" · recorded peak "+fmt(r.peak)+" MHz":"")+" · Nyquist "+fmt(r.nyq)+" MHz. Trial settings, not a validated optimum.";for(const [id,value,reason] of [["zero",r.zero,r.zeroReason],["wow",r.wow,r.wowReason],["hi",r.hi,r.bandReason],["gain",r.gain,r.gainReason]])el("hint-"+id).textContent="Suggested: "+(id==="hi"?r.lo+"–"+r.hi+" MHz":value)+" · "+reason;if(fill){for(const id of ["zero","wow","lo","hi","gain"])el(id).value=r[id];previewDirty=true;resetFit();el("suggestStatus").textContent+=" Values filled; preview to apply."}return r}
 function applyAdvancedPreset(preset,fill=true){
  const rec=GprSuggestions.suggestions(source,num('dt'),sourceMeta),n=source[0].length,crop=Math.min(n-2,Math.max(0,Number(el('zero').value)||0)),a=GprEnhancement.suggestAdvanced(rec,num('dt'),n,crop);
@@ -46,17 +48,29 @@ function drawProfile(){
  amps.sort((a,b)=>a-b);displayScale=amps[Math.floor(.98*(amps.length-1))]||amps.at(-1)||1;
  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){const tr=Math.round(i/(c.width-1)*(line.length-1)),si=Math.min(n-1,Math.round(j/(c.height-1)*displayRange/(d*1e6))),a=line[tr][si],p=4*(j*c.width+i),g=Math.max(0,Math.min(255,128+127*a/displayScale));img.data.set([g,g,g,255],p)}
  ctx.putImageData(img,0,0);const length=(line.length-1)*Math.abs(s),X=x=>x/length*(c.width-1),Y=t=>t/displayRange*(c.height-1);
- ctx.strokeStyle='#ffb63d';ctx.fillStyle='#ffb63d';ctx.lineWidth=2;
- for(const [x,t] of picks){ctx.beginPath();ctx.arc(X(x),Y(t),4,0,Math.PI*2);ctx.fill()}
- if(fitResult){ctx.beginPath();for(let i=0;i<c.width;i++){const x=i/(c.width-1)*length,t=GprVelocity.travel(x,fitResult.x0,fitResult.depth,fitResult.v,fitResult.offset);if(i)ctx.lineTo(i,Y(t));else ctx.moveTo(i,Y(t))}ctx.stroke()}
+ const curve=(q,color,dash)=>{ctx.beginPath();for(let i=0;i<c.width;i++){const x=i/(c.width-1)*length,t=GprVelocity.travel(x,q.x0,q.depth,q.v,q.offset);if(i)ctx.lineTo(i,Y(t));else ctx.moveTo(i,Y(t))}
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.setLineDash(dash);ctx.strokeStyle='#161616';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=3.5;ctx.stroke();ctx.setLineDash([]);};
+ if(trialCurve)curve(trialCurve,'#00e7ff',[9,6]);
+ if(fitResult)curve(fitResult,'#ffb63d',[]);
+ for(const [x,t] of picks){ctx.beginPath();ctx.arc(X(x),Y(t),5,0,Math.PI*2);ctx.fillStyle='#ffb63d';ctx.fill();ctx.strokeStyle='#161616';ctx.lineWidth=2;ctx.stroke()}
+ if(trialApex){ctx.beginPath();ctx.arc(X(trialApex[0]),Y(trialApex[1]),5,0,Math.PI*2);ctx.fillStyle='#00e7ff';ctx.fill();ctx.strokeStyle='#161616';ctx.lineWidth=2;ctx.stroke()}
+ el('curveLegend').textContent=[trialCurve?'Cyan dashed: trial curve · '+fmt(trialCurve.v)+' m/ns':null,fitResult?'Orange solid: fitted curve · '+fmt(fitResult.v)+' m/ns':null,picks.length?picks.length+' picked points':null,placingTrial?'Click diffraction apex to place trial curve':null].filter(Boolean).join(' | ')||'Open Diffraction velocity to place a trial curve or fit picked points.';
  el('name').textContent=title;el('axis').textContent='Along-line distance 0–'+length.toFixed(3)+' m · recorded TWT 0–'+fmt(displayRange)+' ns ('+fmt(displayRange/1e6)+' ms) · 98% display clip';
  el('msg').textContent=recipe;
 }
+function updateTrial(){
+ trialCurve=null;
+ if(!trialApex){el('trialInfo').textContent='Place the apex on the radargram first.';draw();return;}
+ try{trialCurve=GprVelocity.fromApex(trialApex[0],trialApex[1],num('trialVelocity'),num('antennaOffset'));el('trialInfo').textContent='Visual trial only · '+fmt(trialCurve.v)+' m/ns · model depth '+trialCurve.depth.toFixed(3)+' m. Not a fitted velocity.'}
+ catch(e){el('trialInfo').textContent=e.message}
+ draw();
+}
+function showRadargram(){el('cv').scrollIntoView({block:'nearest',inline:'nearest'});}
 function setPicks(a){picks=a;fitResult=null;el('depthReview').checked=false;el('hyperresult').textContent='';el('hyperpicks').value=picks.map(q=>q.map(v=>fmt(v)).join(', ')).join('\n');draw()}
 function parsePicks(id){return el(id).value.trim().split(/\r?\n/).map(x=>x.trim().split(/[ ,\t]+/).map(Number))}
 function fitHyper(){check(el('reviewed').checked&&!previewDirty,'Preview changes and confirm time zero and sample spacing first');check(current.d===num('dt')&&current.s===num('dx'),'Preview edited sampling before fitting');
  const a=parsePicks('hyperpicks'),h=num('antennaOffset'),length=(line.length-1)*Math.abs(current.s);check(a.every(q=>q[0]>=0&&q[0]<=length&&q[1]<=(line[0].length-1)*current.d*1e6),'Picks must fall within the profile');
- const r=GprVelocity.hyperbola(a,h);picks=a;fitResult={...r,offset:h,picks:a.map(q=>q.slice()),title,recipe};el('depthReview').checked=false;el('hyperresult').textContent=(sourceMeta.synthetic?'Synthetic fit':'Trial field fit — review required')+' · '+fmt(r.v)+' m/ns · depth '+r.depth.toFixed(3)+' m · apex '+r.x0.toFixed(3)+' m · time RMS '+r.rms.toFixed(3)+' ns';draw();}
+ const r=GprVelocity.hyperbola(a,h);clearTrial();picks=a;fitResult={...r,offset:h,picks:a.map(q=>q.slice()),title,recipe};el('depthReview').checked=false;el('hyperresult').textContent=(sourceMeta.synthetic?'Synthetic fit':'Trial field fit — review required')+' · '+fmt(r.v)+' m/ns · depth '+r.depth.toFixed(3)+' m · apex '+r.x0.toFixed(3)+' m · time RMS '+r.rms.toFixed(3)+' ns';draw();showRadargram();}
 function currentSnapshot(){check(!previewDirty,'Preview processing or view input before exporting');const a=snapshot();check(sourceMeta.synthetic||el('geometryBasis').value!=='synthetic'&&el('timingBasis').value!=='synthetic','Real data cannot be labelled synthetic');const note=el('reviewNote').value.trim();check(sourceMeta.synthetic||note.length>=5,'Document timing, crop and geometry assumptions in the review note');return {...a,meta:{...sourceMeta},timingReviewed:el('reviewed').checked,timingBasis:el('timingBasis').value,reviewNote:note,geometryBasis:el('geometryBasis').value,processingRecipe:appliedProcessing?{...appliedProcessing,name:appliedRecipeName||appliedProcessing.name}:null,velocityFit:fitResult?{...fitResult}:null}}
 function addLine(a){GprSurvey.surveyCheck([...survey,a]);survey.push(a);el('depthReview').checked=false;refreshSurvey()}
 function refreshSurvey(){el('list').textContent=survey.length?survey.length+' lines · '+survey.reduce((n,l)=>n+l.line.length,0)+' traces · '+(survey.every(l=>l.meta?.synthetic)?'synthetic':survey.some(l=>l.geometryBasis==='trial')?'includes trial geometry':'reviewed local grid'):'No survey lines';const select=el('surveyLine');select.replaceChildren();survey.slice().sort((a,b)=>a.y-b.y).forEach(l=>{let o=document.createElement('option');o.value=String(l.y);o.textContent='Y '+l.y+' m · '+l.title;select.append(o)});if(survey.length&&selectedSurvey!==null&&survey.some(l=>l.y===selectedSurvey))select.value=String(selectedSurvey);else selectedSurvey=survey.length?Number(select.value):null;drawSurvey()}
@@ -93,8 +107,13 @@ async function exportProfile(){
 function guarded(id,fn,output){el(id).addEventListener('click',async()=>{try{await fn()}catch(e){el(output).textContent=e.message;el('msg').textContent=e.message}})}
 function installWorkspace(){
  draw=drawProfile;bind('suggest',()=>{refreshSuggestions(true);applyAdvancedPreset(el('processingPreset').value);draw();el('msg').textContent='Suggested settings restored; preview to apply.'});el('dt').addEventListener('change',()=>{try{refreshSuggestions(false);applyAdvancedPreset(el('processingPreset').value,false)}catch(e){el('suggestStatus').textContent=e.message}});
- el('cv').onclick=e=>{if(!el('pickmode').checked)return;try{check(el('reviewed').checked,'Confirm timing before picking');const b=el('cv').getBoundingClientRect(),x=Math.round((e.clientX-b.left)/b.width*(line.length-1))*Math.abs(current.s),t=Math.round((e.clientY-b.top)/b.height*displayRange/(current.d*1e6))*current.d*1e6;check(t>0,'Choose positive corrected time');setPicks([...picks,[x,t]])}catch(e){el('msg').textContent=e.message}};
+ el('cv').onclick=e=>{if(!placingTrial&&!el('pickmode').checked)return;try{const b=el('cv').getBoundingClientRect(),x=Math.max(0,Math.min(line.length-1,Math.round((e.clientX-b.left)/b.width*(line.length-1))))*Math.abs(current.s),t=Math.max(0,Math.min(line[0].length-1,Math.round((e.clientY-b.top)/b.height*displayRange/(current.d*1e6))))*current.d*1e6;check(t>0,'Choose positive corrected time');if(placingTrial){trialApex=[x,t];placingTrial=false;el('placeTrial').setAttribute('aria-pressed','false');updateTrial();return}check(el('reviewed').checked&&!previewDirty,'Confirm timing before picking for a numerical fit');setPicks([...picks,[x,t]])}catch(e){el('hyperresult').textContent=e.message;el('msg').textContent=e.message}};
  el('cv').onpointermove=e=>{const b=el('cv').getBoundingClientRect(),i=Math.max(0,Math.min(line.length-1,Math.round((e.clientX-b.left)/b.width*(line.length-1)))),j=Math.max(0,Math.min(line[0].length-1,Math.round((e.clientY-b.top)/b.height*displayRange/(current.d*1e6))));el('cursor').textContent='Trace '+(i+1)+' · '+fmt(i*Math.abs(current.s))+' m · '+fmt(j*current.d*1e6)+' ns ('+fmt(j*current.d)+' ms)'};
+ bind('placeTrial',()=>{placingTrial=!placingTrial;el('pickmode').checked=false;el('placeTrial').setAttribute('aria-pressed',String(placingTrial));el('trialInfo').textContent=placingTrial?'Click the apex on the displayed radargram.':'Placement cancelled.';draw();showRadargram()});
+ bind('clearTrial',()=>{clearTrial();draw()});
+ el('trialSlider').addEventListener('input',()=>{el('trialVelocity').value=el('trialSlider').value;updateTrial()});
+ el('trialVelocity').addEventListener('input',()=>{const v=Number(el('trialVelocity').value);if(v>=.015&&v<=.299)el('trialSlider').value=v;updateTrial()});
+ el('pickmode').addEventListener('change',()=>{if(el('pickmode').checked){placingTrial=false;el('placeTrial').setAttribute('aria-pressed','false');showRadargram();draw()}});
  guarded('fitHyper',fitHyper,'hyperresult');bind('clearPicks',()=>setPicks([]));bind('undoPick',()=>setPicks(picks.slice(0,-1)));bind('syntheticPicks',()=>{check(sourceMeta.synthetic&&recipe.startsWith('Input'),'Use only on the unprocessed synthetic example');const q=synthLine(1.5);check(title==='Synthetic diffraction profile','Load synthetic diffraction example first');setPicks(Array.from({length:13},(_,i)=>{const x=4.8+i*.5;return [x,GprVelocity.travel(x,q.x0,q.z,q.v,q.h)]}));fitHyper()});
  bind('useFit',()=>{check(fitResult,'Fit a diffraction first');el('surveyV').value=fitResult.v;velocitySelection={method:'finite-offset diffraction',fit:JSON.parse(JSON.stringify(fitResult)),synthetic:!!sourceMeta.synthetic};el('depthReview').checked=false;drawSurvey()});
  for(const id of ['x','y','geometryBasis'])el(id).addEventListener('change',()=>{el('geometryReview').checked=false;latestTransfer=null;el('transferinfo').textContent=''});
