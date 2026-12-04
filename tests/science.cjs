@@ -36,3 +36,13 @@ const balanced=rmsGain([new Float32Array(20).fill(1),new Float32Array(20).fill(.
 assert(balanced[1].every(v=>v<=.030000001&&v>.01));assert(rmsGain([new Float32Array(20)],5,3)[0].every(v=>v===0));
 const a2=suggestAdvanced(rec,8e-7,500,65);assert(a2.usable&&a2.lateHi<rec.hi&&a2.lateLo>=fs/65);
 console.log('Adaptive filtering: FIR response, smooth crossfade, coherent median suppression, preserved input, bounded gain and suggestions passed.');
+const R=require('../src/recipes.cjs');
+const params={zero:65,wow:37,lo:30,hi:180,gain:.5,lateLo:21,lateHi:126,transitionStart:87,transitionEnd:260,backgroundStrength:.5,agcWindow:62,agcCap:3,timeVariable:true,agc:false,processingPreset:'deep',background:'off'};
+const saved=R.create('Survey A',8e-7,500,params);
+assert.deepEqual(R.validate(JSON.parse(JSON.stringify(saved))),saved);
+assert(R.compatible(saved,8e-7,500));assert(!R.compatible(saved,4e-7,500));assert(!R.compatible(saved,8e-7,499));
+assert.throws(()=>R.validate({...saved,parameters:{...params,zero:499}}));
+assert.throws(()=>R.validate({...saved,parameters:{...params,lateHi:900}}));
+assert.throws(()=>R.validate({...saved,parameters:{...params,agc:true,agcWindow:999}}));
+assert(!('x' in R.validate({...saved,x:123,parameters:{...params,x:456}}).parameters));
+console.log('Recipe JSON round trip, sampling compatibility, parameter validation and geometry exclusion passed.');
