@@ -29,9 +29,9 @@
     try { localStorage.setItem(key, choice); } catch {}
     apply();
   });
-})();</script><header><h1>GroundSurf <span style="font-weight:350">/ GPR</span></h1><div class="gs-site-tools"><a href="https://groundsurf.net/start/">GroundSurf apps</a><button type="button" class="gs-theme-button" data-theme-toggle>Switch theme</button></div></header><main><aside>
-<details open><summary>Survey line</summary><label>Open a file or matching vendor pair<input type=file id="files" multiple accept=".rad,.rd3,.dt1,.hd,.sgy,.segy"></label><small>Classic MALÅ RD3 + RAD, pulseEKKO DT1 + HD, or supported local IEEE SEG-Y. All files remain in this browser.</small><p id="rawinfo" class="notice"></p><label>Sample interval (ms)<input id="dt" type=number step=any></label><label><input id="overrideTiming" type="checkbox"> Use my reviewed sample interval if a MALÅ header has invalid timing</label><label>Trace spacing (m)<input id="dx" type=number step=any></label></details>
-<details open><summary>Process line</summary><label>First retained sample (zero-based)<input id="zero" type=number value=0 min=0></label><label>Dewow window (samples, 0 off)<input id="wow" type=number value=0 min=0></label><label>Bandpass low / high (MHz, both 0 off)<input id="lo" type=number value=0><input id="hi" type=number value=0></label><label>Time gain exponent (1 + normalised time)<input id="gain" type=number value=0 step=".1"></label><button id="apply">Preview processing</button><button id="raw">View input</button><label><input id="reviewed" type="checkbox"> I reviewed timing, crop / time zero and trace spacing for this preview</label><label>Timing basis<select id="timingBasis"><option value="trial">Trial time origin / interval</option><option value="reviewed">Independently reviewed timing</option><option value="synthetic">Synthetic model</option></select></label><label>Review note (required for real-data survey / export)<textarea id="reviewNote" rows="2" placeholder="Timing source, crop and geometry assumptions"></textarea></label></details>
+})();</script><header><h1>GroundSurf <span style="font-weight:350">/ GPR</span> <small style="font-size:12px;font-weight:400">Guided processing · 2026-12-04</small></h1><div class="gs-site-tools"><a href="https://groundsurf.net/start/">GroundSurf apps</a><button type="button" class="gs-theme-button" data-theme-toggle>Switch theme</button></div></header><main><aside>
+<details open><summary>Survey line</summary><label>Open a file or matching vendor pair<input type=file id="files" multiple accept=".rad,.rd3,.dt1,.hd,.sgy,.segy"></label><small>Classic MALÅ RD3 + RAD, pulseEKKO DT1 + HD, or supported local IEEE SEG-Y. All files remain in this browser.</small><p id="rawinfo" class="notice"></p><output id="importStatus" role="status" class="notice"></output><label>Sample interval (ms)<input id="dt" type=number step=any></label><label><input id="overrideTiming" type="checkbox"> Use my reviewed sample interval if a MALÅ header has invalid timing</label><label>Trace spacing (m)<input id="dx" type=number step=any></label></details>
+<details open><summary>Process line</summary><p class="notice">Suggested values are editable starting points. Nothing is processed until you select Preview processing.</p><button id="suggest" type="button">Restore suggested settings</button><output id="suggestStatus" class="notice"></output><label>First retained sample (zero-based)<input id="zero" type=number value=0 min=0></label><small id="hint-zero" class="notice"></small><label>Dewow window (samples, 0 off)<input id="wow" type=number value=0 min=0></label><small id="hint-wow" class="notice"></small><label>Bandpass low / high (MHz, both 0 off)<input id="lo" type=number value=0><input id="hi" type=number value=0></label><small id="hint-hi" class="notice"></small><label>Time gain exponent (1 + normalised time)<input id="gain" type=number value=0 step=".1"></label><small id="hint-gain" class="notice"></small><button id="apply">Preview processing</button><button id="raw">View input</button><label><input id="reviewed" type="checkbox"> I reviewed timing, crop / time zero and trace spacing for this preview</label><label>Timing basis<select id="timingBasis"><option value="trial">Trial time origin / interval</option><option value="reviewed">Independently reviewed timing</option><option value="synthetic">Synthetic model</option></select></label><label>Review note (required for real-data survey / export)<textarea id="reviewNote" rows="2" placeholder="Timing source, crop and geometry assumptions"></textarea></label></details>
 <details id="velocityPanel"><summary>Diffraction velocity</summary><p class="notice">Pick the same wavelet phase on both wings. Constant velocity, flat surface, in-plane point diffractor and inline antennas. Confirm antenna orientation and time zero. Fit is apparent, not a measured lithology.</p><label>Full antenna separation (m)<input id="antennaOffset" type="number" step="any"></label><label><input id="pickmode" type="checkbox"> Pick on radargram</label><textarea id="hyperpicks" rows="5" placeholder="Distance (m), corrected TWT (ns)"></textarea><button id="fitHyper">Fit hyperbola</button><button id="undoPick">Undo</button><button id="clearPicks">Clear</button><button id="syntheticPicks">Test known synthetic picks</button><output id="hyperresult"></output><button id="useFit">Use fit as trial survey velocity</button></details>
 <details><summary>CMP velocity test</summary><p class="notice">Use a dedicated varying-offset CMP gather. Paste at least five full antenna separations (m) and corrected two-way times (ns) for one reflection. Do not use a fixed-offset line as CMP.</p><textarea id="picks" rows="5" placeholder="0, 40"></textarea><button id="fit">Fit moveout</button><output id="result"></output></details>
 <details><summary>Compile parallel lines</summary><p>Use a local parallel survey grid. Set the first trace coordinates and signed spacing for each line. Only measured traces are exported.</p><label>First X (m)<input id="x" type=number value=0 step=any></label><label>Line Y (m)<input id="y" type=number value=0 step=any></label><label>Geometry basis<select id="geometryBasis"><option value="trial">Trial local geometry — not surveyed</option><option value="reviewed">Reviewed local geometry</option><option value="synthetic">Synthetic model</option></select></label><label><input id="geometryReview" type="checkbox"> I reviewed position and acquisition direction in this local grid</label><button id="add">Add preview to survey</button><button id="clear">Clear survey</button><button id="demoGrid">Load synthetic 3D survey</button><output id="list"></output><button id="cube">Save survey SEG-Y</button><button id="surveyManifest">Save survey review JSON</button></details></aside><section><article><h2 id="name"></h2><p id="axis"></p><label>Display time limit (ns, blank = full line)<input id="maxTime" type="number" step="any" min="0"></label><canvas id="cv" width="900" height="490" aria-label="Radargram for diffraction picking"></canvas><p id="cursor"></p><button id="save">Save full line SEG-Y</button><button id="demo">Load synthetic line</button><p id="msg" role="status"></p></article>
@@ -70,7 +70,7 @@ function encode(lines){check(lines.length,'Add a survey line first');let {d}=lin
  lines.forEach((l,j)=>l.line.forEach((tr,i)=>{let p=3600+k*stride;k++;let xx=Math.round((l.x+i*l.s)*1000),yy=Math.round(l.y*1000);check(Math.max(Math.abs(xx),Math.abs(yy))<=2147483647,'Coordinates exceed millimetre precision range');for(let o of [0,4])v.setInt32(p+o,k);v.setInt32(p+8,j+1);v.setInt32(p+12,i+1);v.setInt16(p+28,1);v.setInt16(p+70,-1000);v.setInt16(p+88,1);v.setInt32(p+180,xx);v.setInt32(p+184,yy);v.setInt32(p+188,j+1);v.setInt32(p+192,i+1);v.setUint16(p+114,n);tr.forEach((a,h)=>v.setFloat32(p+240+h*4,a))}));return buf}
 function download(lines,name){const url=URL.createObjectURL(new Blob([encode(lines)])),a=document.createElement('a');a.href=url;a.download=name+'.sgy';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 async function openFiles(){let files=[...el('files').files],by=ext=>files.find(f=>f.name.toLowerCase().endsWith('.'+ext)),f=by('rd3')||by('dt1')||by('sgy')||by('segy');check(f&&f.size<80e6,'Select one supported line under 80 MB');let v=new DataView(await f.arrayBuffer()),a=[],d,s,meta={format:f.name.split(".").at(-1).toUpperCase(),note:"Review source timing and navigation. Export uses local geometry."};
- if(by('rd3')||by('dt1')){let mala=!!by('rd3'),h=by(mala?'rad':'hd');check(h&&h.name.slice(0,h.name.lastIndexOf('.')).toLowerCase()===f.name.slice(0,f.name.lastIndexOf('.')).toLowerCase(),'Select matching header and data together');let fields=Object.fromEntries((await h.text()).split(/\r?\n/).map(row=>row.split(/[:=]/).map(q=>q.trim().toUpperCase())));let val=k=>parseFloat(fields[k]),n=val(mala?'SAMPLES':'NUMBER OF PTS/TRC'),prefix=mala?0:128;check(Number.isInteger(n)&&n>1,'Invalid sample count');let size=prefix+n*2;check(v.byteLength&&v.byteLength%size===0,'Unexpected record size');d=mala?1/(val('FREQUENCY')*1000):val('TOTAL TIME WINDOW')/(n-1)/1e6;s=val(mala?'DISTANCE INTERVAL':'STEP SIZE USED');meta.header=h.name;meta.offset=val('ANTENNA SEPARATION');if(!Number.isFinite(meta.offset))delete meta.offset;meta.originalSampling={frequency_MHz:val('FREQUENCY')||null,window_ns:val(mala?'TIMEWINDOW':'TOTAL TIME WINDOW')||null};if(mala){const f=val('FREQUENCY'),w=val('TIMEWINDOW'),valid=f>1&&w>0&&Math.abs(n*1000/f-w)/w<.02;if(!valid){check(el('overrideTiming').checked,'Invalid or inconsistent MALÅ timing; review the original survey and enter a verified sample interval (ms), then enable override and reopen.');d=num('dt');check(d>0,'Reviewed interval must be positive');meta.timingOverride=true;meta.note='MALÅ timing override — user-entered interval; confirm independently.'}else meta.note='MALÅ sampling frequency '+f+' MHz; confirm physical time zero.'}else meta.note='DT1 window interpreted as first-to-last sample centres (N−1); check instrument convention. Manual correction may be needed.';if(!mala){let unit=fields['POSITION UNITS']||'';check(/^(M|METRES|METERS|FEET|FT)$/.test(unit),'Unsupported position unit');if(/FEET|FT/.test(unit))s*=.3048}
+ if(by('rd3')||by('dt1')){let mala=!!by('rd3'),h=by(mala?'rad':'hd');check(h&&h.name.slice(0,h.name.lastIndexOf('.')).toLowerCase()===f.name.slice(0,f.name.lastIndexOf('.')).toLowerCase(),'Select matching header and data together');let fields=Object.fromEntries((await h.text()).split(/\r?\n/).map(row=>row.split(/[:=]/).map(q=>q.trim().toUpperCase())));let val=k=>parseFloat(fields[k]),n=val(mala?'SAMPLES':'NUMBER OF PTS/TRC'),prefix=mala?0:128;check(Number.isInteger(n)&&n>1,'Invalid sample count');let size=prefix+n*2;check(v.byteLength&&v.byteLength%size===0,'Unexpected record size');d=mala?1/(val('FREQUENCY')*1000):val('TOTAL TIME WINDOW')/(n-1)/1e6;s=val(mala?'DISTANCE INTERVAL':'STEP SIZE USED');meta.header=h.name;meta.nominalMHz=val('NOMINAL FREQUENCY');if(!Number.isFinite(meta.nominalMHz))delete meta.nominalMHz;if(!mala&&Number.isFinite(val('TIMEZERO AT POINT')))meta.timeZeroPoint=val('TIMEZERO AT POINT');meta.offset=val('ANTENNA SEPARATION');if(!Number.isFinite(meta.offset))delete meta.offset;meta.originalSampling={frequency_MHz:val('FREQUENCY')||null,window_ns:val(mala?'TIMEWINDOW':'TOTAL TIME WINDOW')||null};if(mala){const f=val('FREQUENCY'),w=val('TIMEWINDOW'),valid=f>1&&w>0&&Math.abs(n*1000/f-w)/w<.02;if(!valid){check(el('overrideTiming').checked,'Invalid or inconsistent MALÅ timing; review the original survey and enter a verified sample interval (ms), then enable override and reopen.');d=num('dt');check(d>0,'Reviewed interval must be positive');meta.timingOverride=true;meta.note='MALÅ timing override — user-entered interval; confirm independently.'}else meta.note='MALÅ sampling frequency '+f+' MHz; confirm physical time zero.'}else meta.note='DT1 window interpreted as first-to-last sample centres (N−1); check instrument convention. Manual correction may be needed.';if(!mala){let unit=fields['POSITION UNITS']||'';check(/^(M|METRES|METERS|FEET|FT)$/.test(unit),'Unsupported position unit');if(/FEET|FT/.test(unit))s*=.3048}
  for(let p=0;p<v.byteLength;p+=size){if(!mala)check(v.getFloat32(p+8,true)===n&&v.getFloat32(p+20,true)===2,'Unsupported DT1 record');a.push(Float32Array.from({length:n},(_,i)=>v.getInt16(p+prefix+i*2,true)))}
  }else{check(v.byteLength>=3600&&v.getUint16(3224)===5&&v.getInt16(3504)===0,'Requires big-endian IEEE float SEG-Y without extended text');let n=v.getUint16(3220),size=240+4*n;d=((v.getUint16(3500)>=512&&v.getFloat64(3272))||v.getUint16(3216))/1000;check(n>1&&(v.byteLength-3600)%size===0&&v.byteLength>3600,'Unsupported trace layout');let pos=[];for(let p=3600;p<v.byteLength;p+=size){check(v.getUint16(p+114)===n&&v.getInt16(p+108)===0,'Variable length or delayed trace');let scalar=v.getInt16(p+70)||1;pos.push([v.getInt32(p+180),v.getInt32(p+184)].map(x=>x*(scalar<0?-1/scalar:scalar)));let tr=Float32Array.from({length:n},(_,i)=>v.getFloat32(p+240+i*4));check(tr.every(Number.isFinite),'Non-finite amplitude');a.push(tr)}check(pos.length>1&&pos.every(p=>p[1]===pos[0][1])&&v.getUint16(3254)===1,'Select a single local X-directed line in metres');s=pos[1][0]-pos[0][0];check(pos.every((p,i)=>Math.abs(p[0]-pos[0][0]-s*i)<.0011),'Irregular line geometry');el('x').value=pos[0][0];el('y').value=pos[0][1]}
  check(Number.isFinite(d)&&d>0&&Number.isFinite(s)&&s!==0,'Missing sampling or trace spacing');if(by('rd3')||by('dt1')){el('x').value=0;el('y').value=0}load(a,d,s,f.name);sourceReady(meta)}
@@ -82,7 +82,7 @@ function studioCSV(){
  for(let i=0;i<n;i++)for(let j=0;j<m;j++)rows.push([(i+.5)*Math.abs(current.s),(j+.5)*current.d,line[i][j]].join(','));
  return rows.join('\n')
 }
-bind('files',async()=>{try{await openFiles()}finally{el('files').value=''}},'change');
+bind('files',async()=>{el('importStatus').textContent='Reading selected files…';try{await openFiles();el('importStatus').textContent='Loaded '+title+' — review suggested settings.'}catch(e){el('importStatus').textContent='Not loaded: '+e.message;throw e}finally{el('files').value=''}},'change');
 bind('apply',()=>{processLine();previewDirty=false;resetFit();draw()});
 bind('raw',()=>{current=geometry();line=source;recipe='Input amplitudes';previewDirty=false;resetFit();draw()});
 bind('save',()=>{check(!previewDirty,'Preview changed settings before saving');download([snapshot()],'GroundSurf-line')});
@@ -160,19 +160,80 @@ function surveyCheck(lines){
 const api={means,profileGrid,csv,surveyCheck};if(typeof module!=='undefined')module.exports=api;else root.GprSurvey=api;
 })(globalThis);
 </script>
+<script>(function(root){
+'use strict';
+// Bounded, deterministic spectrum scout. It describes the record, not the antenna.
+function spectrum(line,fs){
+ const n=line[0].length,L=2**Math.floor(Math.log2(Math.min(n,2048)));
+ if(L<32)return null;
+ const bins=new Float64Array(L/2),count=Math.min(12,line.length);
+ for(let a=0;a<count;a++){
+  const t=line[Math.round(a*(line.length-1)/Math.max(1,count-1))],r=new Float64Array(L),im=new Float64Array(L);
+  let mean=0;for(let i=0;i<L;i++)mean+=t[i]/L;
+  for(let i=0,j=0;i<L;i++){
+   r[j]=(t[i]-mean)*(.5-.5*Math.cos(2*Math.PI*i/(L-1)));
+   let bit=L>>1;while(bit&&(j&bit)){j^=bit;bit>>=1}j^=bit;
+  }
+  for(let len=2;len<=L;len*=2)for(let start=0;start<L;start+=len)for(let k=0;k<len/2;k++){
+   let x=start+k,y=x+len/2,c=Math.cos(-2*Math.PI*k/len),s=Math.sin(-2*Math.PI*k/len),u=r[y]*c-im[y]*s,v=r[y]*s+im[y]*c;
+   r[y]=r[x]-u;im[y]=im[x]-v;r[x]+=u;im[x]+=v;
+  }
+  let sum=0;for(let i=1;i<bins.length;i++)sum+=r[i]**2+im[i]**2;
+  if(sum>0)for(let i=1;i<bins.length;i++)bins[i]+=(r[i]**2+im[i]**2)/sum;
+ }
+ let k=1;for(let i=2;i<bins.length;i++)if(bins[i]>bins[k])k=i;
+ let sum=bins.reduce((a,b)=>a+b,0);
+ if(!sum||k<3||k>=.9*bins.length||bins[k]<.025*sum)return null;
+ return k*fs/L;
+}
+function suggestions(line,dt,meta={}){
+ if(!line.length||line[0].length<3||!Number.isFinite(dt)||dt<=0)throw Error('Valid sample interval and profile required');
+ const n=line[0].length,fs=1/(1000*dt),nyq=fs/2,peak=spectrum(line,fs);
+ const nominal=Number(meta.nominalMHz);
+ const f=nominal>0&&nominal<.8*nyq?nominal:peak;
+ const basis=nominal>0&&nominal<.8*nyq?'nominal antenna frequency':peak?'dominant recorded spectral peak':'no reliable frequency estimate';
+ let zero=0,zeroReason='No verified time-zero pick: retain all samples. Inspect first arrivals.';
+ if(Number.isFinite(meta.timeZeroPoint)&&meta.timeZeroPoint>=0&&meta.timeZeroPoint<n-1){
+  zero=Math.min(n-2,Math.round(meta.timeZeroPoint));zeroReason='Instrument TIMEZERO AT POINT '+meta.timeZeroPoint+'; rounded trial crop. Verify sample-index convention and first arrival.';
+ }
+ let wow=0,lo=0,hi=0;
+ if(f){
+  const maxOdd=n%2?n:n-1;
+  wow=Math.min(maxOdd,Math.max(3,2*Math.round((3*fs/f-1)/2)+1));
+  const l=.3*f,h=Math.min(1.8*f,.9*nyq);
+  // Current 65-tap Hamming FIR cannot resolve narrow low-frequency bands.
+  if(l>=fs/65&&h-l>=2*fs/65){lo=Number(l.toPrecision(3));hi=Number(h.toPrecision(3));if(hi>=nyq||hi<=lo)lo=hi=0}
+ }
+ let early=0,late=0,ct=0;
+ const a0=Math.max(0,zero),span=n-a0,win=Math.max(1,Math.floor(span/4));
+ for(let k=0;k<line.length;k+=Math.max(1,Math.ceil(line.length/24))){
+  const t=line[k];let a=0,b=0,aa=0,bb=0;
+  for(let i=0;i<win;i++){const u=t[a0+i],v=t[n-win+i];a+=u;b+=v;aa+=u*u;bb+=v*v}
+  early+=Math.max(0,aa/win-(a/win)**2);late+=Math.max(0,bb/win-(b/win)**2);ct++;
+ }
+ const gain=ct&&late>0&&early>4*late?.5:0;
+ return {zero,wow,lo,hi,gain,peak,frequency:f,basis,nyq,zeroReason,
+ wowReason:f?'About three periods at '+Number(f.toPrecision(4))+' MHz; review low-frequency signal preservation.':'Off: no reliable frequency estimate.',
+ bandReason:lo?'Broad trial band around '+Number(f.toPrecision(4))+' MHz; below Nyquist. Compare with unfiltered data.':'Off: frequency unknown or band too narrow for current 65-tap filter.',
+ gainReason:gain?'Late-window RMS is lower than early-window RMS; mild trial gain, not amplitude compensation.':'Off: preserve amplitudes unless inspection supports gain.'};
+}
+const api={suggestions,spectrum};if(typeof module!=='undefined')module.exports=api;else root.GprSuggestions=api;
+})(globalThis);
+</script>
 <script>// GroundSurf GPR preview UI. All survey data stay in this browser.
 let picks=[],fitResult=null,sourceMeta={},displayRange=0,displayScale=1,selectedSurvey=null,latestTransfer=null,velocitySelection=null,previewDirty=false;
 const dl=(content,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 const safeName=s=>s.replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,100);
 const fmt=x=>Number(x.toPrecision(10));
 function resetFit(){picks=[];fitResult=null;el('hyperpicks').value='';el('hyperresult').textContent='';el('pickmode').checked=false;el('depthReview').checked=false;el('reviewed').checked=false;latestTransfer=null;el('transferinfo').textContent='';}
-function sourceReady(meta){previewDirty=false;sourceMeta=meta;resetFit();el('maxTime').value='';el('antennaOffset').value=meta.offset??'';el('geometryBasis').value='trial';el('timingBasis').value='trial';el('reviewNote').value='';el('geometryReview').checked=false;el('rawinfo').textContent=meta.synthetic?'Synthetic example — known model, no field observations.':meta.note||'Review instrument timing and actual acquisition geometry.';draw();}
+function refreshSuggestions(fill=false){const r=GprSuggestions.suggestions(source,num("dt"),sourceMeta);el("suggestStatus").textContent="Basis: "+r.basis+(r.peak?" · recorded peak "+fmt(r.peak)+" MHz":"")+" · Nyquist "+fmt(r.nyq)+" MHz. Trial settings, not a validated optimum.";for(const [id,value,reason] of [["zero",r.zero,r.zeroReason],["wow",r.wow,r.wowReason],["hi",r.hi,r.bandReason],["gain",r.gain,r.gainReason]])el("hint-"+id).textContent="Suggested: "+(id==="hi"?r.lo+"–"+r.hi+" MHz":value)+" · "+reason;if(fill){for(const id of ["zero","wow","lo","hi","gain"])el(id).value=r[id];previewDirty=true;resetFit();el("suggestStatus").textContent+=" Values filled; preview to apply."}return r}
+function sourceReady(meta){previewDirty=false;sourceMeta=meta;resetFit();el('maxTime').value='';el('antennaOffset').value=meta.offset??'';el('geometryBasis').value='trial';el('timingBasis').value='trial';el('reviewNote').value='';el('geometryReview').checked=false;el('rawinfo').textContent=meta.synthetic?'Synthetic example — known model, no field observations.':meta.note||'Review instrument timing and actual acquisition geometry.';refreshSuggestions(!meta.synthetic);draw();if(!meta.synthetic)el('msg').textContent='Raw data loaded. Suggested values are ready; preview to apply.';}
 function synthLine(y=0){const v=.095,h=.38,dx=.1,dt=5e-7,x0=7.8,z=1.5,n=161,m=241;
  const a=Array.from({length:n},(_,i)=>Float32Array.from({length:m},(_,j)=>{const x=i*dx,t=j*dt*1e6,target=Math.sqrt(z*z+(y-1.5)**2),q=(t-GprVelocity.travel(x,x0,target,v,h))/2.1,r=(t-22-3*Math.sin(x/3+y))/2.8;
  return .85*(1-2*q*q)*Math.exp(-q*q)+.4*(1-2*r*r)*Math.exp(-r*r)}));
  return {a,dx,dt,h,v,x0,z};
 }
-function loadDemo(){let q=synthLine(1.5);load(q.a,q.dt,q.dx,'Synthetic diffraction profile');el('x').value=0;el('y').value=1.5;sourceReady({synthetic:true,offset:q.h,note:'Synthetic model only'});el('reviewed').checked=true;el('geometryBasis').value='synthetic';el('timingBasis').value='synthetic';el('reviewNote').value='Known synthetic model';el('geometryReview').checked=true}
+function loadDemo(){el('importStatus').textContent='Synthetic example loaded.';let q=synthLine(1.5);load(q.a,q.dt,q.dx,'Synthetic diffraction profile');el('x').value=0;el('y').value=1.5;sourceReady({synthetic:true,offset:q.h,note:'Synthetic model only'});el('reviewed').checked=true;el('geometryBasis').value='synthetic';el('timingBasis').value='synthetic';el('reviewNote').value='Known synthetic model';el('geometryReview').checked=true}
 function drawProfile(){
  const {d,s}=current,c=el('cv'),ctx=c.getContext('2d'),img=ctx.createImageData(c.width,c.height),n=line[0].length;
  const tmax=Number(el('maxTime').value),last=(n-1)*d*1e6;displayRange=tmax>0?Math.min(last,tmax):last;
@@ -226,7 +287,7 @@ async function exportProfile(){
 }
 function guarded(id,fn,output){el(id).addEventListener('click',async()=>{try{await fn()}catch(e){el(output).textContent=e.message;el('msg').textContent=e.message}})}
 function installWorkspace(){
- draw=drawProfile;
+ draw=drawProfile;bind('suggest',()=>{refreshSuggestions(true);draw();el('msg').textContent='Suggested settings restored; preview to apply.'});el('dt').addEventListener('change',()=>{try{refreshSuggestions(false)}catch(e){el('suggestStatus').textContent=e.message}});
  el('cv').onclick=e=>{if(!el('pickmode').checked)return;try{check(el('reviewed').checked,'Confirm timing before picking');const b=el('cv').getBoundingClientRect(),x=Math.round((e.clientX-b.left)/b.width*(line.length-1))*Math.abs(current.s),t=Math.round((e.clientY-b.top)/b.height*displayRange/(current.d*1e6))*current.d*1e6;check(t>0,'Choose positive corrected time');setPicks([...picks,[x,t]])}catch(e){el('msg').textContent=e.message}};
  el('cv').onpointermove=e=>{const b=el('cv').getBoundingClientRect(),i=Math.max(0,Math.min(line.length-1,Math.round((e.clientX-b.left)/b.width*(line.length-1)))),j=Math.max(0,Math.min(line[0].length-1,Math.round((e.clientY-b.top)/b.height*displayRange/(current.d*1e6))));el('cursor').textContent='Trace '+(i+1)+' · '+fmt(i*Math.abs(current.s))+' m · '+fmt(j*current.d*1e6)+' ns ('+fmt(j*current.d)+' ms)'};
  guarded('fitHyper',fitHyper,'hyperresult');bind('clearPicks',()=>setPicks([]));bind('undoPick',()=>setPicks(picks.slice(0,-1)));bind('syntheticPicks',()=>{check(sourceMeta.synthetic&&recipe.startsWith('Input'),'Use only on the unprocessed synthetic example');const q=synthLine(1.5);check(title==='Synthetic diffraction profile','Load synthetic diffraction example first');setPicks(Array.from({length:13},(_,i)=>{const x=4.8+i*.5;return [x,GprVelocity.travel(x,q.x0,q.z,q.v,q.h)]}));fitHyper()});

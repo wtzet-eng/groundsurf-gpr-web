@@ -2,7 +2,7 @@
 from pathlib import Path
 root=Path(__file__).resolve().parent
 s=(root/"src/processor-template.html").read_text()
-for tag,filename in (("VELOCITY_ENGINE","velocity-engine.cjs"),("SURVEY_ENGINE","survey-engine.cjs"),("WORKSPACE","workspace.js")):
+for tag,filename in (("VELOCITY_ENGINE","velocity-engine.cjs"),("SURVEY_ENGINE","survey-engine.cjs"),("SUGGESTIONS","suggestions.cjs"),("WORKSPACE","workspace.js")):
     token="@@" + tag + "@@"
     assert s.count(token)==1
     s=s.replace(token,(root/"src"/filename).read_text())
