@@ -21,3 +21,18 @@ const decaying=Array.from({length:4},()=>Float32Array.from({length:512},(_,j)=>M
 assert.equal(suggestions(decaying,8e-7,{nominalMHz:100}).gain,.5);
 assert.equal(suggestions(tone,8e-7,{nominalMHz:10}).hi,0);
 console.log('Suggested settings: spectral peak, nominal frequency, header crop, missing metadata, quiet signal, mild gain and FIR resolution checks passed.');
+
+const {filterKernel,convolveAt,lateWeight,removeBackground,rmsGain,suggestAdvanced}=require('../src/enhancement.cjs');
+const fs=1250,k=filterKernel(fs,30,180),kl=filterKernel(fs,25,126);
+assert(k.every((v,i)=>Math.abs(v-k[k.length-1-i])<1e-14));
+function response(kernel,f){return Math.abs(kernel.reduce((sum,v,i)=>sum+v*Math.cos(2*Math.PI*f*(i-32)/fs),0))}
+assert(response(k,100)>.9);assert(response(k,350)<.02);
+assert(response(kl,160)<response(k,160)*.15);assert(response(kl,70)>.85);
+assert.equal(lateWeight(0,20,60),0);assert(Math.abs(lateWeight(40,20,60)-.5)<1e-12);assert.equal(lateWeight(80,20,60),1);
+const clutter=Array.from({length:9},(_,i)=>Float32Array.from({length:100},(_,j)=>Math.sin(j*.4)+(i===4&&j===40?3:0)));
+const removed=removeBackground(clutter,'median',1);assert(Math.abs(removed[4][40]-3)<1e-6);assert(removed[3].every(v=>Math.abs(v)<1e-9));assert(Math.abs(clutter[4][40]-Math.sin(16)-3)<1e-6);
+const half=removeBackground(clutter,'median',.5);assert(Math.abs(half[0][3]-.5*clutter[0][3])<1e-7);
+const balanced=rmsGain([new Float32Array(20).fill(1),new Float32Array(20).fill(.01)],5,3);
+assert(balanced[1].every(v=>v<=.030000001&&v>.01));assert(rmsGain([new Float32Array(20)],5,3)[0].every(v=>v===0));
+const a2=suggestAdvanced(rec,8e-7,500,65);assert(a2.usable&&a2.lateHi<rec.hi&&a2.lateLo>=fs/65);
+console.log('Adaptive filtering: FIR response, smooth crossfade, coherent median suppression, preserved input, bounded gain and suggestions passed.');
