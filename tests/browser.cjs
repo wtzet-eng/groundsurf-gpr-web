@@ -12,7 +12,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
  await p.locator('[data-theme-toggle]').click();await p.locator('#surveyView').selectOption('planes');await p.screenshot({path:path.join(out,'04-light-mode.png')});
  await click('clear');const source=process.env.GPR_PUBLIC_DATA;
  await p.locator('#files').setInputFiles([path.join(source,'yyline3.DT1'),path.join(source,'yyline3.HD')]);await p.waitForFunction(()=>document.querySelector('#name').textContent.includes('yyline3'));
- await fill('dt','0.0000008');await fill('zero',65);await fill('wow',63);await fill('lo',25);await fill('hi',200);await fill('gain',.5);await click('apply');await fill('reviewNote','Trial crop from published instrument header; nominal chainage in local frame.');await check('reviewed');
+ await fill('dt','0.8');await fill('zero',65);await fill('wow',63);await fill('lo',25);await fill('hi',200);await fill('gain',.5);await click('apply');await fill('reviewNote','Trial crop from published instrument header; nominal chainage in local frame.');await check('reviewed');
  await p.locator('#geometryBasis').selectOption('trial');await check('geometryReview');await p.locator('#exportSource').selectOption('current');await p.locator('#transferDomain').selectOption('time');
  await dl('studio','Tagliamento-twt.csv');await dl('transferManifest','Tagliamento-twt.review.json');await dl('save','Tagliamento-full.sgy');await p.screenshot({path:path.join(out,'05-real-transfer.png')});
  assert.deepEqual(errors,[]);await b.close();console.log('Browser: diffraction, survey planes, depth slice, SEG-Y, profile CSV/JSON, themes and field import passed');

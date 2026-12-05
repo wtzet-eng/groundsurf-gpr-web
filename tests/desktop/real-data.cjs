@@ -1,0 +1,42 @@
+'use strict';
+// Run against a sandboxed Electron session started with a local-only QA CDP port.
+// Browser downloads directed into a disposable QA folder; native save dialog separately reviewed.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const b=await chromium.connectOverCDP('http://127.0.0.1:19386');
+ const p=b.contexts()[0].pages().find(p=>p.url().endsWith('GroundSurf-GPR.html'));
+ assert(p);await p.reload();
+ const out=process.env.QA_DIR,src=process.env.GPR_TUTORIAL_DATA;
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const l=id=>p.locator('#'+id),txt=id=>l(id).innerText(),click=id=>l(id).click(),fill=(id,v)=>l(id).fill(String(v)),check=id=>l(id).check();
+ const show=async s=>p.locator('summary').filter({hasText:s}).first().evaluate(e=>e.parentElement.open=true);
+ const dl=async(id,name)=>{const [f]=await Promise.all([p.waitForEvent('download',{timeout:15000}),click(id)]);assert.equal(await f.failure(),null);const actual=path.join(out,'native-output',f.suggestedFilename());assert(fs.existsSync(actual),actual);fs.copyFileSync(actual,path.join(out,name))};
+ const load=async(stem)=>{await l('files').setInputFiles(['rd3','rad'].map(ext=>path.join(src,'source',stem+'.'+ext)));await p.waitForFunction(name=>document.querySelector('#name').textContent.includes(name),stem);};
+ const recipe=async(name)=>{await show('Reusable processing recipe');await l('importRecipe').setInputFiles(path.join(src,name));await click('loadRecipe');await click('apply');};
+ const review=async(y)=>{await fill('reviewNote','Trial time zero and geometry, as documented in the tutorial.');await check('reviewed');await show('Compile parallel lines');await fill('x',0);await fill('y',y);await check('geometryReview')};
+ assert.equal(await p.evaluate(()=>typeof require),'undefined');
+ assert.equal(await p.evaluate(()=>typeof process),'undefined');
+ assert((await txt('name')).includes('Synthetic'));
+ await show('Diffraction velocity');await click('syntheticPicks');assert((await txt('hyperresult')).includes('0.095'));
+ await load('Podgrodzie3D_0001_A1');assert(Math.abs(Number(await l('dt').inputValue())-.38626740171195266)<1e-14);
+ await recipe('Podgrodzie-trial.gpr-recipe.json');assert((await txt('msg')).includes('50–250'));
+ await review(0);await click('add');
+ await dl('save','podgrodzie-line1.sgy');await dl('studio','podgrodzie-line1-twt.csv');await dl('transferManifest','podgrodzie-line1-twt.review.json');
+ assert.equal(fs.readFileSync(path.join(out,'podgrodzie-line1-twt.csv')).compare(fs.readFileSync(path.join(src,'Podgrodzie-line1-twt.csv'))),0,'Browser/desktop numerical CSV differs');
+ const sg=fs.readFileSync(path.join(out,'podgrodzie-line1.sgy'));
+ assert.equal(sg.readUInt16BE(3224),5);assert.equal(sg.readUInt16BE(3220),2013);assert(Math.abs(sg.readDoubleBE(3272)-.00038626740171195266)<1e-16);
+ await click('clear');
+ await load('500MHz_gneiss14-20_2_rev');assert(Math.abs(Number(await l('dt').inputValue())-.17908800000839277)<1e-14);
+ await recipe('IFSTTAR-500MHz.gpr-recipe.json');await review(3.75);
+ await show('Diffraction velocity');await fill('hyperpicks',fs.readFileSync(path.join(src,'..','ifsttar-picks.csv'),'utf8').trim().split('\n').slice(1).join('\n'));
+ await click('fitHyper');let r=await txt('hyperresult');console.log(r);assert(r.includes('0.14959'));await click('useFit');await check('geometryReview');await click('add');
+ await load('500MHz_gneiss14-20_1_rev');await recipe('IFSTTAR-500MHz.gpr-recipe.json');await review(1.25);await click('add');
+ assert((await txt('list')).includes('2 lines'));await l('surveyDomain').selectOption('depth');await check('depthReview');await dl('cube','ifsttar-survey.sgy');await dl('surveyManifest','ifsttar-review.json');
+ assert.equal(fs.readFileSync(path.join(out,'ifsttar-survey.sgy')).compare(fs.readFileSync(path.join(src,'IFSTTAR-measured-two-line-survey.sgy'))),0,'Desktop/browser survey bytes differ');
+ await l('surveyPanel').scrollIntoViewIfNeeded();await p.screenshot({path:path.join(out,'desktop-real-survey.png')});
+ await p.locator('[data-theme-toggle]').click();await p.screenshot({path:path.join(out,'desktop-light.png')});
+ assert.deepEqual(errors,[]);
+ console.log('PASS sandboxed desktop: both measured datasets, legacy recipe, ns display, exact CSV and SEG-Y parity, diffraction, two-line compilation, depth and theme');
+ await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});
