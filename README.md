@@ -31,4 +31,4 @@ Place a trial hyperbola by clicking the event apex, then adjust velocity using t
 
 ## Shared identity
 GroundSurf GPR Processing uses the identical GroundSurf start-page and Studio favicon. The icon is embedded in the offline HTML so no external resource is required.
-\n## Open tutorial data\nThe IFSTTAR teaching ZIP in downloads/ contains a small, attributed CC BY 4.0 subset and reproducible GroundSurf derivatives. See the included README.txt and SHA256SUMS.txt. The separate private Podgrodzie survey is not distributed.\n
+\n## Open tutorial data\nThe IFSTTAR teaching ZIP in downloads/ contains a small, attributed CC BY 4.0 subset and reproducible GroundSurf derivatives. See the included README.txt and SHA256SUMS.txt. The Podgrodzie ZIP contains five selected original profiles released with the collector’s permission for tutorial and learning use, plus example products; no broader licence is asserted. The remaining survey is not distributed.\n
