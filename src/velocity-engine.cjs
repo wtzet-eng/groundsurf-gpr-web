@@ -38,5 +38,19 @@ function fromApex(x0,t0,v,h){
  requireOK(r>half,'Trial velocity too low for this apex time and antenna separation.');
  return {x0,t0,v,depth:Math.sqrt((r-half)*(r+half)),offset:h};
 }
-const api={cmp,hyperbola,travel,fromApex};if(typeof module!=='undefined')module.exports=api;else root.GprVelocity=api;
+// Deterministic assumption sensitivity, not a statistical confidence interval.
+function sensitivity(p,h,timeNs,offsetM){
+ clean(p);requireOK(p.length<=100&&new Set(p.map(q=>q[0])).size===p.length,'Use 5–100 distinct positions, one pick per position.');
+ requireOK([h,timeNs,offsetM].every(Number.isFinite)&&h>=0&&timeNs>=0&&offsetM>=0&&offsetM<=h&&h+offsetM<=20&&timeNs<=100,'Check nonnegative timing and separation bounds; separation uncertainty cannot exceed nominal separation.');
+ const nominal=hyperbola(p,h),scenarios=[];
+ for(const dt of [...new Set([0,-timeNs,timeNs])])for(const dh of [...new Set([0,-offsetM,offsetM])]){
+  try{
+   const fit=dt===0&&dh===0?nominal:hyperbola(p.map(([x,t])=>[x,t+dt]),h+dh);
+   scenarios.push({timeCorrectionNs:dt,separationM:h+dh,status:'fit',fit});
+  }catch(e){scenarios.push({timeCorrectionNs:dt,separationM:h+dh,status:'rejected',reason:e.message});}
+ }
+ const valid=scenarios.filter(r=>r.status==='fit'),bounds=k=>[Math.min(...valid.map(r=>r.fit[k])),Math.max(...valid.map(r=>r.fit[k]))];
+ return {schema:'groundsurf.gpr.diffraction-sensitivity.v1',classification:'assumption-sensitivity-not-confidence-interval',picks:p.map(q=>q.slice()),nominalSeparationM:h,timeCorrectionBoundNs:timeNs,separationBoundM:offsetM,nominal,scenarios,accepted:valid.length,velocityMPerNs:bounds('v'),depthM:bounds('depth'),limitations:'Discrete refits of the same picks under additive corrected-time and full-separation perturbations. Not a confidence interval, independent validation or bounds over all possible scenarios. Does not account for picking variability, topography, out-of-plane targets or heterogeneous velocity. Rejected scenarios excluded from reported ranges.'};
+}
+const api={cmp,hyperbola,travel,fromApex,sensitivity};if(typeof module!=='undefined')module.exports=api;else root.GprVelocity=api;
 })(globalThis);

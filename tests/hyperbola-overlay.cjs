@@ -5,7 +5,7 @@ const {chromium,firefox}=require(process.env.PLAYWRIGHT_MODULE);
  try{
  const p=await b.newPage({viewport:{width:1366,height:768}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('file://'+path.resolve('GroundSurf-GPR.html'));
- await p.locator('#velocityPanel summary').click();
+ await p.locator('#velocityPanel > summary').click();
  const cv=p.locator('#cv'),raw=await cv.evaluate(e=>e.toDataURL());
  await p.locator('#placeTrial').click();
  let box=await cv.boundingBox();await p.mouse.click(box.x+box.width*7.8/16,box.y+box.height*31.84/120);
