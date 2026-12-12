@@ -1,0 +1,11 @@
+Visual alignment candidates, 2026-12-12.
+Hydro H1.1 shared visual guide copied unchanged.
+Both current landing pages and two current main scientific interfaces aligned.
+All five HTML files (including GPR template and generated HTML) identical outside style blocks.
+No algorithms, source evidence, numerical data, links, or UI labels changed.
+GPR science and browser regression passed; independent sidebar scrolling, recipes and hyperbola overlay passed in both engines.
+Seismic full native processing Chromium passed; initial concurrent Firefox run timed out during stack, isolated full Firefox rerun passed.
+Initial visible workspace controls in both themes and browsers: sampled nontransparent text/background pairs minimum 7.46:1; keyboard focus 2px solid; 390px no horizontal document overflow.
+Screenshots inspected. Not a comprehensive accessibility audit; specialist research demo pages remain unchanged.
+Offline Seismic preview is a viewer; full processing regression ran with exact RC2 native service.
+Existing public release packages, Windows evaluations, public main branches and live websites unchanged.
