@@ -5,7 +5,7 @@ ELECTRON="${ELECTRON_DIST:?Set ELECTRON_DIST to the verified Linux Electron 45.4
 test "$(cat "$ELECTRON/version")" = 45.4.1
 test "$(uname -m)" = x86_64
 STAGE="$ROOT/.local-release/debian-stage"
-OUT="$ROOT/.local-release/groundsurf-gpr_1.0.0~beta1_amd64.deb"
+OUT="$ROOT/.local-release/groundsurf-gpr_1.0.0~beta2_amd64.deb"
 rm -rf "$STAGE"
 R="$STAGE/usr/lib/groundsurf-gpr"
 mkdir -p "$R/app" "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/scalable/apps" "$STAGE/usr/share/doc/groundsurf-gpr"
@@ -31,7 +31,7 @@ StartupNotify=true
 DESKTOP
 cat > "$STAGE/DEBIAN/control" <<'CONTROL'
 Package: groundsurf-gpr
-Version: 1.0.0~beta1
+Version: 1.0.0~beta2
 Architecture: amd64
 Maintainer: GroundSurf project
 Section: science
@@ -42,7 +42,7 @@ Description: GroundSurf GPR Processing (public beta)
  parallel survey compilation, with a bundled Electron runtime.
 CONTROL
 cat > "$STAGE/usr/share/doc/groundsurf-gpr/README.Debian" <<'DOC'
-GroundSurf GPR Processing 1.0 Public Beta
+GroundSurf GPR Processing 1.0 Public Beta 2
 Ubuntu 24.04 amd64. Free to use. Original user data remain the user's.
 Experimental scientific software: independently review timing, geometry,
 processing and velocity. Local files, no account, no online activation.
@@ -52,6 +52,6 @@ Electron and Chromium licences are supplied in /usr/lib/groundsurf-gpr.
 DOC
 sed -i 's/grounds urf-gpr/groundsurf-gpr/' "$STAGE/usr/share/doc/groundsurf-gpr/README.Debian"
 chmod 4755 "$R/chrome-sandbox"
-dpkg-deb --root-owner-group -Zxz -z6 --build "$STAGE" "$OUT"
+dpkg-deb --root-owner-group -Zxz -z1 --build "$STAGE" "$OUT"
 dpkg-deb --info "$OUT"
 sha256sum "$OUT"
